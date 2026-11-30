@@ -224,12 +224,23 @@ def scanner_racine(racine, max_content, ckpt=None, inventaire=None, ckpt_fichier
     chemins.sort()
 
     # 2) hachage parallele (hashlib/libere le GIL sur les gros blocs + lecture disque)
+    total = len(chemins)
+    print(f"    ... hachage de {total} fichiers (jobs={jobs})", flush=True)
     if jobs and jobs > 1:
-        from concurrent.futures import ThreadPoolExecutor
+        from concurrent.futures import ThreadPoolExecutor, as_completed
         with ThreadPoolExecutor(max_workers=jobs) as ex:
-            resultats = list(ex.map(traiter, chemins))
+            futures = [ex.submit(traiter, c) for c in chemins]
+            resultats = []
+            for i, fut in enumerate(as_completed(futures), 1):
+                resultats.append(fut.result())
+                if i % 1000 == 0 or i == total:
+                    print(f"    ... {i}/{total} fichiers", flush=True)
     else:
-        resultats = [traiter(c) for c in chemins]
+        resultats = []
+        for i, c in enumerate(chemins, 1):
+            resultats.append(traiter(c))
+            if i % 1000 == 0 or i == total:
+                print(f"    ... {i}/{total} fichiers", flush=True)
 
     # 3) assemblage dans le thread principal (ordre preserve, buffers thread-safe)
     for res in resultats:

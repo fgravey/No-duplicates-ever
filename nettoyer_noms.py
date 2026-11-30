@@ -139,7 +139,13 @@ def cible_finale(dirpath, nom, limite, proxy=False):
 
 def planifier(racine, limite, rows):
     racine = os.path.abspath(racine)
+    n = 0
+    dernier = 0
     for dirpath, dirnames, filenames in os.walk(racine):
+        n += len(filenames) + len(dirnames)
+        if n // 5000 != dernier:
+            dernier = n // 5000
+            print(f"    ... {n} entrees analysees dans {racine}", flush=True)
         # 1) conflits de casse/Unicode par dossier : meme nom en ignorant la casse
         #    ET la forme de normalisation (NFC vs NFD) — macOS stocke en NFD, le
         #    serveur en NFC, d'ou les "meme nom ou majuscules differentes" fantomes
