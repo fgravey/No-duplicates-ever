@@ -84,12 +84,9 @@ def main():
 
     print(f"[*] {n_groupes} groupes de doublons parfaits, {n_fichiers} fichiers concernes")
     print(f"[*] CSV a annoter (colonne keep : yes/no/rien) : {csv_path}")
-    print("[*] Apres annotation, supprimer les 'no' avec :")
-    print(f"      python3 -c \"import csv,os;p='{csv_path}';n=0\n"
-          "      for r in csv.DictReader(open(p,encoding='utf-8-sig')):\n"
-          "          if r['keep'].strip().lower()=='no':\n"
-          "              os.path.exists(r['chemin']) and os.remove(r['chemin']) or print('absent:',r['chemin']); n+=1\n"
-          "      print(n,'fichiers supprimes')\"")
+    print("[*] Apres annotation (colonne keep), supprimer les 'no' avec :")
+    print(f"      python3 supprimer_no.py '{csv_path}'           # dry-run")
+    print(f"      python3 supprimer_no.py '{csv_path}' --apply   # supprime vraiment")
     return 0
 
 
