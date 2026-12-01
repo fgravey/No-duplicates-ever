@@ -64,15 +64,15 @@ def main():
 
     ts = time.strftime("%Y%m%d_%H%M%S")
     base = os.path.basename(racine.rstrip(os.sep)).replace(" ", "_")
-    csv_path = os.path.join(args.report_dir, f"doublons_{base}_{ts}.csv")
-    csv_series = os.path.join(args.report_dir, f"series_generees_{base}_{ts}.csv")
+    csv_path = os.path.join(args.report_dir, f"doublons_{base}_{ts}.tsv")
+    csv_series = os.path.join(args.report_dir, f"series_generees_{base}_{ts}.tsv")
 
     n_groupes = n_fichiers = 0
     n_series = n_fichiers_series = 0
     fcsv = open(csv_path, "w", newline="", encoding="utf-8-sig")
     fser = open(csv_series, "w", newline="", encoding="utf-8-sig")
-    w = csv.writer(fcsv)
-    wser = csv.writer(fser)
+    w = csv.writer(fcsv, delimiter="\t")
+    wser = csv.writer(fser, delimiter="\t")
     # keep : a remplir a la main (yes = garder, no = supprimer, vide = pas decide)
     w.writerow(["groupe", "sha256", "taille", "chemin", "keep", "suggestion_keeper", "note"])
     wser.writerow(["groupe", "sha256", "taille", "chemin", "note"])
@@ -107,7 +107,7 @@ def main():
     fcsv.close(); fser.close()
     print(f"[*] {n_groupes} groupes de doublons parfaits, {n_fichiers} fichiers concernes")
     print(f"[*] dont {n_series} series generees ({n_fichiers_series} fichiers) mises a part, JAMAIS supprimees")
-    print(f"[*] CSV a annoter (colonne keep : yes/no/rien) : {csv_path}")
+    print(f"[*] TSV a annoter (colonne keep : yes/no/rien) : {csv_path}")
     print(f"[*] Series generees (informatif, ne rien changer) : {csv_series}")
     print("[*] Apres annotation (colonne keep), supprimer les 'no' avec :")
     print(f"      python3 supprimer_no.py '{csv_path}'           # dry-run")

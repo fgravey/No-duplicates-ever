@@ -23,7 +23,10 @@ def main():
     args = ap.parse_args()
 
     with open(args.csv, encoding="utf-8-sig") as f:
-        rows = list(csv.DictReader(f))
+        premiere = f.readline()
+        delim = "\t" if "\t" in premiere else (";" if ";" in premiere else ",")
+        f.seek(0)
+        rows = list(csv.DictReader(f, delimiter=delim))
 
     par_groupe = defaultdict(list)
     for r in rows:
