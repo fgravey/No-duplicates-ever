@@ -83,8 +83,12 @@ def main():
             # (ex. Ec20210312.scfd.fasta_results.txt vs Ec20211003...) -> PAS de vrais
             # doublons (un fichier par souche), on pre-marque keep=yes pour TOUS
             meme_dossier = len({os.path.dirname(c) for c in chemins}) == 1
-            squelettes = {re.sub(r"\d+", "#", os.path.basename(c)) for c in chemins}
-            serie = meme_dossier and len(squelettes) == 1
+            def template(nom):
+                i = nom.find(".")
+                return nom[i:] if i >= 0 else nom
+            squelettes = {template(os.path.basename(c)) for c in chemins}
+            noms_differents = len({os.path.basename(c) for c in chemins}) > 1
+            serie = meme_dossier and len(squelettes) == 1 and noms_differents
             if serie:
                 n_series += 1
             for c in chemins:
