@@ -65,14 +65,18 @@ def main():
     ts = time.strftime("%Y%m%d_%H%M%S")
     base = os.path.basename(racine.rstrip(os.sep)).replace(" ", "_")
     csv_path = os.path.join(args.report_dir, f"doublons_{base}_{ts}.csv")
+    csv_series = os.path.join(args.report_dir, f"series_generees_{base}_{ts}.csv")
 
     n_groupes = n_fichiers = 0
-    with open(csv_path, "w", newline="", encoding="utf-8-sig") as fcsv:
-        w = csv.writer(fcsv)
-        # keep : a remplir a la main (yes = garder, no = supprimer, vide = pas decide)
-        w.writerow(["groupe", "sha256", "taille", "chemin", "keep", "suggestion_keeper", "note"])
-        n_series = 0
-        for i, (h, chemins) in enumerate(sorted(groupes.items()), 1):
+    n_series = n_fichiers_series = 0
+    fcsv = open(csv_path, "w", newline="", encoding="utf-8-sig")
+    fser = open(csv_series, "w", newline="", encoding="utf-8-sig")
+    w = csv.writer(fcsv)
+    wser = csv.writer(fser)
+    # keep : a remplir a la main (yes = garder, no = supprimer, vide = pas decide)
+    w.writerow(["groupe", "sha256", "taille", "chemin", "keep", "suggestion_keeper", "note"])
+    wser.writerow(["groupe", "sha256", "taille", "chemin", "note"])
+    for i, (h, chemins) in enumerate(sorted(groupes.items()), 1):
             if len(chemins) < 2:
                 continue
             chemins.sort()
@@ -91,16 +95,20 @@ def main():
             serie = meme_dossier and len(squelettes) == 1 and noms_differents
             if serie:
                 n_series += 1
+                n_fichiers_series += len(chemins)
+                for c in chemins:
+                    wser.writerow([i, h, taille, c, "serie_generee (un fichier par item, conservee)"])
+                continue
             for c in chemins:
-                if serie:
-                    w.writerow([i, h, taille, c, "yes", "", "serie_generee (un fichier par item, ne pas supprimer)"])
-                else:
-                    w.writerow([i, h, taille, c, "", "yes" if c == keeper else "", ""])
+                w.writerow([i, h, taille, c, "", "yes" if c == keeper else "", ""])
             n_groupes += 1
             n_fichiers += len(chemins)
 
-    print(f"[*] {n_groupes} groupes de doublons parfaits, {n_fichiers} fichiers concernes ({n_series} series generees pre-protegees keep=yes)")
+    fcsv.close(); fser.close()
+    print(f"[*] {n_groupes} groupes de doublons parfaits, {n_fichiers} fichiers concernes")
+    print(f"[*] dont {n_series} series generees ({n_fichiers_series} fichiers) mises a part, JAMAIS supprimees")
     print(f"[*] CSV a annoter (colonne keep : yes/no/rien) : {csv_path}")
+    print(f"[*] Series generees (informatif, ne rien changer) : {csv_series}")
     print("[*] Apres annotation (colonne keep), supprimer les 'no' avec :")
     print(f"      python3 supprimer_no.py '{csv_path}'           # dry-run")
     print(f"      python3 supprimer_no.py '{csv_path}' --apply   # supprime vraiment")
