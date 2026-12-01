@@ -15,6 +15,7 @@ Usage :
 """
 
 import argparse
+import re
 import csv
 import os
 import sys
@@ -69,7 +70,8 @@ def main():
     with open(csv_path, "w", newline="", encoding="utf-8-sig") as fcsv:
         w = csv.writer(fcsv)
         # keep : a remplir a la main (yes = garder, no = supprimer, vide = pas decide)
-        w.writerow(["groupe", "sha256", "taille", "chemin", "keep", "suggestion_keeper"])
+        w.writerow(["groupe", "sha256", "taille", "chemin", "keep", "suggestion_keeper", "note"])
+        n_series = 0
         for i, (h, chemins) in enumerate(sorted(groupes.items()), 1):
             if len(chemins) < 2:
                 continue
@@ -77,12 +79,23 @@ def main():
             hors_tri = [c for c in chemins if not est_tri(c)]
             keeper = hors_tri[0] if hors_tri else chemins[0]
             taille = next((r["taille"] for r in rows if r["chemin"] == keeper), 0)
+            # serie generee : meme dossier + noms identiques une fois les chiffres retires
+            # (ex. Ec20210312.scfd.fasta_results.txt vs Ec20211003...) -> PAS de vrais
+            # doublons (un fichier par souche), on pre-marque keep=yes pour TOUS
+            meme_dossier = len({os.path.dirname(c) for c in chemins}) == 1
+            squelettes = {re.sub(r"\d+", "#", os.path.basename(c)) for c in chemins}
+            serie = meme_dossier and len(squelettes) == 1
+            if serie:
+                n_series += 1
             for c in chemins:
-                w.writerow([i, h, taille, c, "", "yes" if c == keeper else ""])
+                if serie:
+                    w.writerow([i, h, taille, c, "yes", "", "serie_generee (un fichier par item, ne pas supprimer)"])
+                else:
+                    w.writerow([i, h, taille, c, "", "yes" if c == keeper else "", ""])
             n_groupes += 1
             n_fichiers += len(chemins)
 
-    print(f"[*] {n_groupes} groupes de doublons parfaits, {n_fichiers} fichiers concernes")
+    print(f"[*] {n_groupes} groupes de doublons parfaits, {n_fichiers} fichiers concernes ({n_series} series generees pre-protegees keep=yes)")
     print(f"[*] CSV a annoter (colonne keep : yes/no/rien) : {csv_path}")
     print("[*] Apres annotation (colonne keep), supprimer les 'no' avec :")
     print(f"      python3 supprimer_no.py '{csv_path}'           # dry-run")
